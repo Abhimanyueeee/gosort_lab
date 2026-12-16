@@ -1,61 +1,139 @@
-// Name Surname StudentID
-// Resources used: <every AI tool, website and book you used; details in comments where you used them>
-
+// Abhimanyujalan Kaladevi-Shaju 241ADB125
+// Resources used: Claude (Anthropic AI assistant) helped me write and explain the functions in this file; Tour of Go (go.dev/tour) for goroutines and slices; Go standard library docs for strconv, strings and sync.WaitGroup
 package main
 
-// Fill in your details: plain ASCII, no spaces (for example "Anna", "Berzina", "221RDB123").
-const (
-	StudentName    = "Name"
-	StudentSurname = "Surname"
-	StudentID      = "StudentID"
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+	"sync"
 )
 
-// Do not import "sort" or "slices" in this file. Sorting of chunks is done by
-// SortChunk (in given.go); merging is your own code.
+const (
+	StudentName    = "Abhimanyujalan"
+	StudentSurname = "Kaladevi-Shaju"
+	StudentID      = "241ADB125"
+)
 
-// ChunkCount returns how many chunks n numbers are split into:
-// ceil(sqrt(n)), but never fewer than 4.                              (grade 4)
+// ChunkCount returns ceil(sqrt(n)), but never less than 4.
 func ChunkCount(n int) int {
-	// TODO
-	return 0
+	k := int(math.Sqrt(float64(n)))
+	// fix possible float rounding so that k is exactly ceil(sqrt(n))
+	for k*k < n {
+		k++
+	}
+	for k > 0 && (k-1)*(k-1) >= n {
+		k--
+	}
+	if k < 4 {
+		return 4
+	}
+	return k
 }
 
-// SplitChunks splits nums into exactly k chunks, keeping the original order.
-// Chunk sizes differ by at most 1, and the larger chunks come first.  (grade 5)
+// SplitChunks splits nums into exactly k chunks, keeping the order.
+// Sizes differ by at most 1 and the bigger chunks come first.
 func SplitChunks(nums []int, k int) [][]int {
-	// TODO
-	return nil
+	chunks := make([][]int, k)
+	base := len(nums) / k
+	extra := len(nums) % k
+	start := 0
+	for i := 0; i < k; i++ {
+		size := base
+		if i < extra {
+			size++
+		}
+		end := start + size
+		// the third index limits the capacity so append can't touch the next chunk
+		chunks[i] = nums[start:end:end]
+		start = end
+	}
+	return chunks	
 }
 
-// MergeTwo merges two sorted slices into one new sorted slice.        (grade 6)
+// MergeTwo merges two sorted slices into a new sorted slice.
 func MergeTwo(a, b []int) []int {
-	// TODO
-	return nil
+	result := make([]int, 0, len(a)+len(b))
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] <= b[j] {
+			result = append(result, a[i])
+			i++
+		} else {
+			result = append(result, b[j])
+			j++
+		}
+	}
+	result = append(result, a[i:]...)
+	result = append(result, b[j:]...)
+	return result
 }
 
-// MergeAll merges any number of sorted chunks into one sorted slice.  (grade 7)
+// MergeAll merges any number of sorted chunks into one sorted slice.
+// It merges them in pairs, round by round, which is faster than
+// merging everything into one growing slice.
 func MergeAll(chunks [][]int) []int {
-	// TODO
-	return nil
+	if len(chunks) == 0 {
+		return []int{}
+	}
+	current := chunks
+	for len(current) > 1 {
+		next := make([][]int, 0, (len(current)+1)/2)
+		for i := 0; i < len(current); i += 2 {
+			if i+1 < len(current) {
+				next = append(next, MergeTwo(current[i], current[i+1]))
+			} else {
+				next = append(next, current[i])
+			}
+		}
+		current = next
+	}
+	// return a copy so the result never shares memory with an input chunk
+	return MergeTwo(current[0], nil)
 }
 
-// SortChunks calls sortFn on every chunk, each in its own goroutine,
-// and returns only after all of them have finished.                   (grade 8)
+// SortChunks sorts every chunk in its own goroutine and waits for all of them.
 func SortChunks(chunks [][]int, sortFn func([]int)) {
-	// TODO
+	var wg sync.WaitGroup
+	for _, chunk := range chunks {
+		wg.Add(1) // before starting the goroutine
+		go func(c []int) {
+			defer wg.Done()
+			sortFn(c)
+		}(chunk)
+	}
+	wg.Wait()
 }
 
-// ConcurrentSort returns a new sorted slice with the numbers from nums,
-// using ChunkCount, SplitChunks, SortChunks (with SortChunk) and MergeAll.
-// nums itself must not change.                                        (grade 9)
+// ConcurrentSort splits, sorts the chunks concurrently and merges them.
+// nums itself is not changed.
 func ConcurrentSort(nums []int) []int {
-	// TODO
-	return nil
+	// copy first, because the chunks share memory with the slice they come from
+	cp := make([]int, len(nums))
+	copy(cp, nums)
+
+	k := ChunkCount(len(cp))
+	chunks := SplitChunks(cp, k)
+	SortChunks(chunks, SortChunk)
+	return MergeAll(chunks)
 }
 
-// ParseNumbers reads one integer per line from text. Blank lines are
-// skipped. An invalid line returns an error that names its line number. (grade 10)
+// ParseNumbers reads one integer per line. Blank lines are skipped.
+// On the first bad line it returns an error with "line N".
 func ParseNumbers(text string) ([]int, error) {
-	// TODO
-	return nil, nil
-}
+	nums := []int{}
+	lines := strings.Split(text, "\n")
+	for i, line := range lines {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+		n, err := strconv.Atoi(line)
+		if err != nil {
+			return nil, fmt.Errorf("line %d: invalid integer %q", i+1, line)
+		}
+		nums = append(nums, n)
+	}
+	return nums, nil
+}		
