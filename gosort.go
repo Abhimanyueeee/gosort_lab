@@ -49,7 +49,7 @@ func SplitChunks(nums []int, k int) [][]int {
 		chunks[i] = nums[start:end:end]
 		start = end
 	}
-	return chunks	
+	return chunks
 }
 
 // MergeTwo merges two sorted slices into a new sorted slice.
@@ -136,4 +136,4 @@ func ParseNumbers(text string) ([]int, error) {
 		nums = append(nums, n)
 	}
 	return nums, nil
-}		
+}
