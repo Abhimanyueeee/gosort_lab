@@ -1,5 +1,6 @@
 // Abhimanyujalan Kaladevi-Shaju 241ADB125
 // Resources used: Claude (Anthropic AI assistant) helped me write and explain the functions in this file; Tour of Go (go.dev/tour) for goroutines and slices; Go standard library docs for strconv, strings and sync.WaitGroup
+// chatlink: https://claude.ai/share/719d26d5-33e5-47f4-9b3b-d08cf934243b
 package main
 
 import (
